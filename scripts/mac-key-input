@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+bin="$here/.build/mac-key-input"
+if [[ ! -x "$bin" || "$here/KeyInput.swift" -nt "$bin" ]]; then
+  mkdir -p "$here/.build"
+  /usr/bin/xcrun swiftc -O "$here/KeyInput.swift" -o "$bin"
+fi
+if [[ "${1:-}" == "--binary-path" ]]; then
+  printf '%s\n' "$bin"
+  exit 0
+fi
+exec "$bin" "$@"

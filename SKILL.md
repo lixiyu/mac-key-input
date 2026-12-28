@@ -1,0 +1,19 @@
+---
+name: mac-key-input
+description: Send explicitly requested printable text or individual navigation keys to a focused macOS app using native virtual-key events, including remote desktops such as UU where clipboard-based input fails. Use only when this input method is authorized and supported; not for password entry, keylogging, bypassing permissions, or arbitrary shortcuts.
+---
+
+# mac-key-input
+
+Use a native macOS virtual-key event when the user requests physical-style keyboard input and the normal input route does not reach the target. Run from the skill directory.
+
+1. Verify the user's intended app and actual focused field with the available authorized UI observation or the user's confirmation. Obtain its bundle ID; do not guess. On remote desktops, verify the field *inside* that remote session too.
+2. Run `scripts/mac-key-input --check`. If false, ask the user to grant the helper Accessibility access using the README instructions. Never circumvent a permission denial or switch to an unauthorized input channel.
+3. Ensure ABC or US input source and dry-run the exact single-line string:
+   `scripts/mac-key-input --dry-run com.example.app 'literal text'`
+4. Only if authorized, send it with `--type` using exactly the same bundle ID and text. Quote the input literally; no shell interpolation. The helper checks the foreground app before every key. It cannot distinguish fields within that app; do not type if focus is uncertain.
+5. Observe the resulting text instead of treating an exit code as proof. Never append Return automatically. For remote terminal commands, verify the full command and obtain authorization to execute before sending `--key … RETURN` separately.
+
+`--key` accepts only RETURN, BACKSPACE, UP, DOWN, LEFT, RIGHT. No shortcuts or arbitrary control/modifier keys. Shift is used internally for uppercase and ASCII punctuation. Text supports the 95 printable ASCII characters, not Chinese/Unicode or embedded newlines. Do not send secrets; avoid putting them into command arguments. Stop if focus changes, text differs, permission is absent or user asks to stop.
+
+The executable lives in a stable local build directory; no network calls or keyboard capture. Run `scripts/mac-key-input --self-test` to validate character mapping without typing. See README for system access and manual tests.
