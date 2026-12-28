@@ -39,7 +39,15 @@ scripts/mac-key-input --binary-path
 
 ## 使用
 
-将目标应用切至前台、点击确切的输入框，并切成 ABC/US。以下示例以 UU 远程为例：先在远程记事本测试，不要直接在生产终端尝试。
+将目标应用切至前台、点击确切的输入框，并切成 ABC/US。微信输入法等中文输入法可能拦截按键，因此默认检查当前输入法并拒绝在非 ABC/US 下输入。
+
+可选参数 `--auto-abc` 会在获得用户许可后临时切换到系统已启用的 ABC 或 US 输入源，确认切换成功再输入；结束时若目标仍在前台且输入法未被用户手动改动，则尝试恢复原输入法。如无已启用的英文输入源或切换失败，停止并提示用户。不会添加输入法或更改输入法列表。
+
+```bash
+scripts/mac-key-input --auto-abc --type com.netease.uuremote 'Dot-test 123'
+```
+
+以下示例以 UU 远程为例：先在远程记事本测试，不要直接在生产终端尝试。
 
 ```bash
 scripts/mac-key-input --dry-run com.netease.uuremote 'Dot-test 123'
@@ -66,6 +74,6 @@ sleep 5; scripts/mac-key-input --type com.netease.uuremote 'Dot-test 123'
 
 ## 测试与许可证
 
-`scripts/smoke-test.sh`：编译、95 字符映射、特殊字符干跑及拒绝不支持的输入，全程不发实际按键。UU 远程的实际字符及换行测试已由用户现场确认，方向键与退格尚未逐一实测。
+`scripts/smoke-test.sh`：编译、95 字符映射、特殊字符干跑及拒绝不支持的输入，全程不发实际按键。UU 远程的实际字符及换行测试已由用户现场确认，方向键与退格、自动切换输入法尚未逐一实测。
 
 MIT License.

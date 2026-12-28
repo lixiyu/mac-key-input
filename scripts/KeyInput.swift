@@ -20,7 +20,9 @@ func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
-let args = Array(CommandLine.arguments.dropFirst())
+var args = Array(CommandLine.arguments.dropFirst())
+let autoABC = args.first == "--auto-abc"
+if autoABC { args.removeFirst() }
 if args.isEmpty || args == ["--help"] || args == ["-h"] {
     print("""
     mac-key-input — physical-style macOS keyboard events
@@ -30,7 +32,10 @@ if args.isEmpty || args == ["--help"] || args == ["-h"] {
       --dry-run APP_BUNDLE_ID TEXT
       --type APP_BUNDLE_ID TEXT
       --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT
+      --auto-abc --type APP_BUNDLE_ID TEXT
+      --auto-abc --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT
     Text must be printable ASCII; no implicit Return or shortcuts.
+    --auto-abc temporarily selects an already-enabled ABC/US source and restores it if safe.
     Use an ABC/US keyboard layout and verify the intended focused field.
     """)
     exit(0)
@@ -51,7 +56,7 @@ if args == ["--self-test"] {
     exit(0)
 }
 guard args.count == 3, ["--dry-run","--type","--key"].contains(args[0]) else {
-    fail("Usage: mac-key-input-test --dry-run|--type APP_BUNDLE_ID TEXT; --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT")
+    fail("Usage: mac-key-input [--auto-abc] --dry-run|--type APP_BUNDLE_ID TEXT; --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT")
 }
 let target = args[1]
 let input = args[2]
@@ -68,22 +73,70 @@ if args[0] == "--dry-run" {
     print("Validated \(input.count) printable characters, no keys sent.")
     exit(0)
 }
-guard CGPreflightPostEventAccess() else { fail("macOS has not granted event-posting access. No keys sent.") }
-guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
-      let ref = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { fail("Cannot determine keyboard input source.") }
-let layout = Unmanaged<CFString>.fromOpaque(ref).takeUnretainedValue() as String
-guard ["com.apple.keylayout.ABC", "com.apple.keylayout.US"].contains(layout) else { fail("Select ABC or US keyboard layout first. Current: \(layout)") }
-guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == target else { fail("Target app is not foreground. No keys sent.") }
-guard let events = CGEventSource(stateID: .combinedSessionState) else { fail("Cannot create event source.") }
-for (code,shift) in sequence {
-    guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == target else { fail("Foreground app changed; stopped.") }
-    guard let down = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:true),
-          let up = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:false) else { fail("Cannot create event; stopped.") }
-    down.flags = shift ? .maskShift : []
-    up.flags = down.flags
-    down.post(tap:.cghidEventTap)
-    usleep(8000)
-    up.post(tap:.cghidEventTap)
-    usleep(16000)
+let englishLayouts = ["com.apple.keylayout.ABC", "com.apple.keylayout.US"]
+func sourceID(_ source: TISInputSource) -> String? {
+    guard let ref = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return nil }
+    return Unmanaged<CFString>.fromOpaque(ref).takeUnretainedValue() as String
 }
+func currentSource() -> TISInputSource? {
+    TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
+}
+func currentID() -> String? { currentSource().flatMap(sourceID) }
+func enabledEnglishSource() -> TISInputSource? {
+    for id in englishLayouts {
+        let filter = [kTISPropertyInputSourceID as String: id] as CFDictionary
+        guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue(),
+              CFArrayGetCount(list) > 0,
+              let ptr = CFArrayGetValueAtIndex(list, 0) else { continue }
+        let source = Unmanaged<TISInputSource>.fromOpaque(ptr).takeUnretainedValue()
+        return source
+    }
+    return nil
+}
+func targetIsFront() -> Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == target }
+func sendKeys() -> String? {
+    guard CGPreflightPostEventAccess() else { return "macOS has not granted event-posting access. No keys sent." }
+    guard targetIsFront() else { return "Target app is not foreground. No keys sent." }
+    guard let original = currentSource(), let originalID = sourceID(original) else { return "Cannot determine keyboard input source." }
+    var selectedByTool: String? = nil
+    defer {
+        // Do not change a different app's input source or undo the user's manual switch.
+        if let selected = selectedByTool, currentID() == selected, targetIsFront() {
+            if TISSelectInputSource(original) != noErr {
+                FileHandle.standardError.write(Data("Could not restore original input source; switch it manually.\n".utf8))
+            } else if currentID() != originalID {
+                FileHandle.standardError.write(Data("Original input source restoration not yet verified.\n".utf8))
+            }
+        }
+    }
+    if !englishLayouts.contains(originalID) {
+        guard autoABC else { return "Select ABC or US keyboard layout first, or explicitly use --auto-abc. Current: \(originalID)" }
+        guard let english = enabledEnglishSource(), let id = sourceID(english) else {
+            return "No enabled ABC or US keyboard input source. Select one manually. No keys sent."
+        }
+        guard TISSelectInputSource(english) == noErr else { return "Could not select ABC/US input source. No keys sent." }
+        selectedByTool = id
+        for _ in 0..<20 {
+            if currentID() == id { break }
+            usleep(20000)
+        }
+        guard currentID() == id else { return "Could not verify ABC/US input source. No keys sent." }
+    }
+    let inputID = selectedByTool ?? originalID
+    guard let events = CGEventSource(stateID: .combinedSessionState) else { return "Cannot create event source." }
+    for (code,shift) in sequence {
+        guard targetIsFront() else { return "Foreground app changed; stopped." }
+        guard currentID() == inputID else { return "Keyboard input source changed; stopped." }
+        guard let down = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:true),
+              let up = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:false) else { return "Cannot create event; stopped." }
+        down.flags = shift ? .maskShift : []
+        up.flags = down.flags
+        down.post(tap:.cghidEventTap)
+        usleep(8000)
+        up.post(tap:.cghidEventTap)
+        usleep(16000)
+    }
+    return nil
+}
+if let error = sendKeys() { fail(error) }
 print("Posted \(sequence.count) key pairs to foreground target; verify visually.")

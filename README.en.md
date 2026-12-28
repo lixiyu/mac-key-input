@@ -18,7 +18,7 @@ In System Settings → Privacy & Security → Accessibility, add the executable 
 
 ## Usage
 
-Choose ABC/US input source, focus an authorized target field and verify the app bundle identifier. For manual Terminal use, allow a short delay to switch focus.
+Choose ABC/US input source, focus an authorized target field and verify the app bundle identifier. Other IMEs may intercept key events, so the CLI refuses text input by default. With explicit user permission, add `--auto-abc` before `--type` or `--key` to temporarily select an already-enabled ABC/US input source; it verifies the source before sending and attempts restoration only if the target remains foreground and the source has not changed. If switching fails, stop. It never enables or installs new input sources. For manual Terminal use, allow a short delay to switch focus.
 
 ```bash
 scripts/mac-key-input --dry-run com.netease.uuremote 'Dot-test 123'

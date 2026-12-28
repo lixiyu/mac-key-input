@@ -9,7 +9,7 @@ Use a native macOS virtual-key event when the user requests physical-style keybo
 
 1. Verify the user's intended app and actual focused field with the available authorized UI observation or the user's confirmation. Obtain its bundle ID; do not guess. On remote desktops, verify the field *inside* that remote session too.
 2. Run `scripts/mac-key-input --check`. If false, ask the user to grant the helper Accessibility access using the README instructions. Never circumvent a permission denial or switch to an unauthorized input channel.
-3. Ensure ABC or US input source and dry-run the exact single-line string:
+3. Ensure ABC or US input source. If the user permits temporary switching, `--auto-abc` may precede `--type` or `--key` to select an already-enabled English input source, verify the switch, and attempt safe restoration. Never change the input-source list. Otherwise ask the user to switch. Dry-run the exact single-line string:
    `scripts/mac-key-input --dry-run com.example.app 'literal text'`
 4. Only if authorized, send it with `--type` using exactly the same bundle ID and text. Quote the input literally; no shell interpolation. The helper checks the foreground app before every key. It cannot distinguish fields within that app; do not type if focus is uncertain.
 5. Observe the resulting text instead of treating an exit code as proof. Never append Return automatically. For remote terminal commands, verify the full command and obtain authorization to execute before sending `--key … RETURN` separately.
