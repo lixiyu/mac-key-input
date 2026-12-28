@@ -2,7 +2,7 @@
 
 [中文 README](README.md)
 
-**Give AI agents the ability to type commands inside a UU remote desktop.** When an agent can see the remote Windows desktop and move the mouse, yet cannot type into its terminal, clipboard-based input and ordinary text injection may fail. This small macOS Swift CLI and agent skill supplies authorized native keyboard events as a fallback. It maps printable ASCII to ANSI virtual key codes and posts key-down/key-up events with CoreGraphics. No clipboard access, keylogging, or network calls.
+**Help ordinary AI agents that cannot type commands inside a UU remote desktop.** The goal is to close the gap with Skydive specifically in remote keyboard input, not to reproduce all of its computer-use capabilities or speed. When an agent can see the remote Windows desktop and move the mouse, yet cannot type into its terminal, clipboard-based input and ordinary text injection may fail. This small macOS Swift CLI and agent skill supplies authorized native keyboard events as a fallback. It maps printable ASCII to ANSI virtual key codes and posts key-down/key-up events with CoreGraphics. No clipboard access, keylogging, or network calls.
 
 ## Setup
 

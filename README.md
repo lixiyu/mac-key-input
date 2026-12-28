@@ -1,6 +1,8 @@
 # mac-key-input
 
-**让 AI Agent 在 UU 远程桌面里真正打出命令。**
+**解决普通 AI Agent 无法在 UU 远程中输入命令的问题。**
+
+目标：在 UU 远程键盘输入这一项，把普通 AI Agent 和 Skydive 的动手能力拉齐。
 
 当 AI Agent 能看到远程 Windows 桌面、能移动鼠标，却无法在远程终端输入字符时，普通的文字注入和剪贴板粘贴可能都不管用。mac-key-input 提供 macOS 原生键码输入与可复用 Skill，让 Agent 也能像人一样逐键输入命令，而不是只能看着屏幕。剪贴板不同步同样是适用场景。
 
