@@ -21,8 +21,12 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 var args = Array(CommandLine.arguments.dropFirst())
-let autoABC = args.first == "--auto-abc"
-if autoABC { args.removeFirst() }
+var autoABC = false
+var physicalShift = false
+while let option = args.first, ["--auto-abc", "--physical-shift"].contains(option) {
+    if option == "--auto-abc" { autoABC = true } else { physicalShift = true }
+    args.removeFirst()
+}
 if args.isEmpty || args == ["--help"] || args == ["-h"] {
     print("""
     mac-key-input — physical-style macOS keyboard events
@@ -31,10 +35,11 @@ if args.isEmpty || args == ["--help"] || args == ["-h"] {
       --request-access
       --dry-run APP_BUNDLE_ID TEXT
       --type APP_BUNDLE_ID TEXT
-      --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT
+      --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT|SHIFT|ESCAPE
       --auto-abc --type APP_BUNDLE_ID TEXT
-      --auto-abc --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT
+      --auto-abc --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT|SHIFT|ESCAPE
     Text must be printable ASCII; no implicit Return or shortcuts.
+    --physical-shift sends separate Shift-down/up events for uppercase and shifted symbols.
     --auto-abc temporarily selects an already-enabled ABC/US source and restores it if safe.
     Use an ABC/US keyboard layout and verify the intended focused field.
     """)
@@ -56,13 +61,13 @@ if args == ["--self-test"] {
     exit(0)
 }
 guard args.count == 3, ["--dry-run","--type","--key"].contains(args[0]) else {
-    fail("Usage: mac-key-input [--auto-abc] --dry-run|--type APP_BUNDLE_ID TEXT; --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT")
+    fail("Usage: mac-key-input [--auto-abc] --dry-run|--type APP_BUNDLE_ID TEXT; --key APP_BUNDLE_ID RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT|SHIFT|ESCAPE")
 }
 let target = args[1]
 let input = args[2]
 let sequence: [(UInt16,Bool)]
 if args[0] == "--key" {
-    guard let code: UInt16 = ["RETURN":36, "BACKSPACE":51, "UP":126, "DOWN":125, "LEFT":123, "RIGHT":124][input] else { fail("Unsupported named key.") }
+    guard let code: UInt16 = ["RETURN":36, "BACKSPACE":51, "UP":126, "DOWN":125, "LEFT":123, "RIGHT":124, "SHIFT":56, "ESCAPE":53][input] else { fail("Unsupported named key.") }
     sequence = [(code,false)]
 } else {
     guard !input.isEmpty, input.count <= 5000 else { fail("Text must contain 1–5000 characters.") }
@@ -109,7 +114,8 @@ func sendKeys() -> String? {
             }
         }
     }
-    if !englishLayouts.contains(originalID) {
+    let namedKey = args[0] == "--key"
+    if !englishLayouts.contains(originalID) && !namedKey {
         guard autoABC else { return "Select ABC or US keyboard layout first, or explicitly use --auto-abc. Current: \(originalID)" }
         guard let english = enabledEnglishSource(), let id = sourceID(english) else {
             return "No enabled ABC or US keyboard input source. Select one manually. No keys sent."
@@ -124,16 +130,38 @@ func sendKeys() -> String? {
     }
     let inputID = selectedByTool ?? originalID
     guard let events = CGEventSource(stateID: .combinedSessionState) else { return "Cannot create event source." }
+    func postShift(_ pressed: Bool) -> Bool {
+        guard let event = CGEvent(keyboardEventSource: events, virtualKey: 56, keyDown: pressed) else { return false }
+        event.type = .flagsChanged
+        event.flags = pressed ? .maskShift : []
+        event.post(tap: .cghidEventTap)
+        return true
+    }
     for (code,shift) in sequence {
         guard targetIsFront() else { return "Foreground app changed; stopped." }
-        guard currentID() == inputID else { return "Keyboard input source changed; stopped." }
+        guard namedKey || currentID() == inputID else { return "Keyboard input source changed; stopped." }
+        if code == 56 && namedKey {
+            guard postShift(true) else { return "Could not press Shift; stopped." }
+            usleep(15000)
+            guard postShift(false) else { return "Could not release Shift; stopped." }
+            usleep(16000)
+            continue
+        }
         guard let down = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:true),
               let up = CGEvent(keyboardEventSource:events, virtualKey:code, keyDown:false) else { return "Cannot create event; stopped." }
+        if shift && physicalShift {
+            guard postShift(true) else { return "Could not press Shift; stopped." }
+            usleep(8000)
+        }
         down.flags = shift ? .maskShift : []
         up.flags = down.flags
         down.post(tap:.cghidEventTap)
         usleep(8000)
         up.post(tap:.cghidEventTap)
+        if shift && physicalShift {
+            usleep(8000)
+            guard postShift(false) else { return "Could not release Shift; stopped." }
+        }
         usleep(16000)
     }
     return nil

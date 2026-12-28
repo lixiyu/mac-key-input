@@ -25,8 +25,8 @@ scripts/mac-key-input --dry-run com.netease.uuremote 'Dot-test 123'
 sleep 5; scripts/mac-key-input --type com.netease.uuremote 'Dot-test 123'
 ```
 
-Text supports printable ASCII (95 characters). Separate `--key APP RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT` actions are available; there are no arbitrary shortcuts. Return is never appended to text. The foreground-app guard is not a field guard: verify the exact destination, the result, and explicit execution authorization before sending Return to a terminal. Do not pass credentials on the command line.
+Text supports printable ASCII (95 characters). Separate `--key APP RETURN|BACKSPACE|UP|DOWN|LEFT|RIGHT|SHIFT|ESCAPE` actions are available; there are no arbitrary shortcut combinations. An explicit SHIFT tap can be used for a known remote IME toggle; try the previously verified method first, observe the result, and ask the user only if safe attempts fail. If a remote app ignores Shift flags, try `--physical-shift` with harmless mixed-case and punctuation first. Return is never appended to text. The foreground-app guard is not a field guard: verify the exact destination, the result, and explicit execution authorization before sending Return to a terminal. Do not pass credentials on the command line.
 
-See [SKILL.md](SKILL.md) for agent usage. Tested with real text, punctuation and Return in UU remote Windows Notepad; other applications may differ. `scripts/smoke-test.sh` performs non-interacting tests.
+See [SKILL.md](SKILL.md) for agent usage. Tested with real text, punctuation and Return in UU remote Windows Notepad. In ToDesk Windows PowerShell, explicit Shift events successfully entered a roughly 530-character download command with mixed case and URL punctuation after ordinary Shift flags failed. Other applications may differ. `scripts/smoke-test.sh` performs non-interacting tests.
 
 MIT License.

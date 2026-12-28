@@ -63,7 +63,8 @@ sleep 5; scripts/mac-key-input --type com.netease.uuremote 'Dot-test 123'
 ```
 
 - 普通输入：95 个可打印 ASCII 字符，包括空格、引号、括号、美元符号等；不支持中文、Unicode 或内嵌换行。
-- 独立按键：RETURN、BACKSPACE、UP、DOWN、LEFT、RIGHT。没有 Ctrl、Option、Command 等组合快捷键。
+- 独立按键：RETURN、BACKSPACE、UP、DOWN、LEFT、RIGHT、SHIFT、ESCAPE。SHIFT 可用于远端常见的中英文切换，Agent 应先尝试已验证的切换方式，观察是否生效，不行再请用户介入；没有 Ctrl、Option、Command 等任意组合快捷键。
+- 部分远程软件可能忽略 Shift 标志，导致大写及特殊符号输入不正确。在这种情况下，可测试 `--physical-shift --type`，显式按下和松开 Shift；先用无害字符验证，不要直接执行长命令。ToDesk 的 Windows PowerShell 已实测：普通 Shift 标志会丢失；显式 Shift 按下/松开后，包含大小写与 URL 特殊符号的约 530 字符命令完整输入并成功下载文件。
 - 目标应用不是前台时拒绝发送；输入途中失去前台时停止。应用内部的输入框仍需要用户或 Agent 核对。
 - 字符串输入不会自动按回车。终端命令必须先核对，再单独执行；不要通过命令行参数输入密码或密钥。
 - 工具报告的是事件发送，不代表远端一定收到，必须观察实际结果。
