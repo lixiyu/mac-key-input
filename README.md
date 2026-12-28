@@ -1,6 +1,8 @@
 # mac-key-input
 
-一个给 macOS 和 AI Agent 使用的轻量原生键盘输入 Skill，适合剪贴板无法同步到远程桌面时的逐键输入。
+**让 AI Agent 在 UU 远程桌面里真正打出命令。**
+
+当 AI Agent 能看到远程 Windows 桌面、能移动鼠标，却无法在远程终端输入字符时，普通的文字注入和剪贴板粘贴可能都不管用。mac-key-input 提供 macOS 原生键码输入与可复用 Skill，让 Agent 也能像人一样逐键输入命令，而不是只能看着屏幕。剪贴板不同步同样是适用场景。
 
 [English](README.en.md)
 

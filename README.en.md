@@ -2,7 +2,7 @@
 
 [中文 README](README.md)
 
-A small macOS Swift CLI and agent skill for posting authorized native keyboard events when clipboard-based input does not reach a remote desktop. It maps printable ASCII to ANSI virtual key codes and posts key-down/key-up events with CoreGraphics. No clipboard access, keylogging, or network calls.
+**Give AI agents the ability to type commands inside a UU remote desktop.** When an agent can see the remote Windows desktop and move the mouse, yet cannot type into its terminal, clipboard-based input and ordinary text injection may fail. This small macOS Swift CLI and agent skill supplies authorized native keyboard events as a fallback. It maps printable ASCII to ANSI virtual key codes and posts key-down/key-up events with CoreGraphics. No clipboard access, keylogging, or network calls.
 
 ## Setup
 

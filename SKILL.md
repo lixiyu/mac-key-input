@@ -1,6 +1,6 @@
 ---
 name: mac-key-input
-description: Send explicitly requested printable text or individual navigation keys to a focused macOS app using native virtual-key events, including remote desktops such as UU where clipboard-based input fails. Use only when this input method is authorized and supported; not for password entry, keylogging, bypassing permissions, or arbitrary shortcuts.
+description: Send explicitly requested printable text or individual navigation keys to a focused macOS app using native virtual-key events, especially UU remote desktops where an agent can observe or click but cannot type commands through normal text input or clipboard. Use only when this input method is authorized and supported; not for password entry, keylogging, bypassing permissions, or arbitrary shortcuts.
 ---
 
 # mac-key-input
